@@ -249,3 +249,28 @@ fn errors() {
         .code(2)
         .stderr(predicate::str::contains("invalid regex"));
 }
+
+#[test]
+fn reads_stdin_in_print_mode_and_stats() {
+    let dir = logs();
+    let input =
+        "{\"level\":\"info\",\"msg\":\"ok\"}\nlevel=error msg=\"boom\" code=7\nplain WARN line\n";
+    logscope(&dir)
+        .args(["-", "-p", "--color", "never", "-l", "warn"])
+        .write_stdin(input)
+        .assert()
+        .success()
+        .stdout("ERROR boom  code=7\nWARN  plain WARN line\n");
+    logscope(&dir)
+        .args(["stats", "-", "--json"])
+        .write_stdin(input)
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("\"total\": 3"))
+        .stdout(predicate::str::contains("\"stdin\""));
+    logscope(&dir)
+        .args(["-", "api.log", "-p"])
+        .assert()
+        .code(2)
+        .stderr(predicate::str::contains("cannot be combined"));
+}
