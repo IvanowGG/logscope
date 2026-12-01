@@ -1,0 +1,33 @@
+[package]
+name = "logscope"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.89"
+description = "TUI log viewer: tail several files, auto-detect JSON/logfmt, filter by level/field/regex, stats panel"
+license = "MIT"
+authors = ["Ivailo Ivanov"]
+repository = "https://github.com/IvanowGG/logscope"
+readme = "README.md"
+keywords = ["logs", "tui", "json", "logfmt", "tail"]
+categories = ["command-line-utilities", "development-tools::debugging"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+[dependencies]
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive", "wrap_help"] }
+colored = "3.1.1"
+crossterm = "0.29.0"
+ratatui = "0.30.2"
+regex = "1.13.2"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["preserve_order"] }
+thiserror = "2.0.21"
+
+[dev-dependencies]
+assert_cmd = "2.2.2"
+predicates = "3.1.4"
+tempfile = "3.27.0"
