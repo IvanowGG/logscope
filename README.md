@@ -46,12 +46,12 @@ logscope api.log -p -l error            # print errors, no TUI
 `x86_64-unknown-linux-musl`, `x86_64-apple-darwin`, `aarch64-apple-darwin`, `x86_64-pc-windows-msvc`):
 
 ```bash
-curl -LO https://github.com/IvanowGG/logscope/releases/download/v1.0.0/logscope-v1.0.0-x86_64-unknown-linux-musl.tar.gz
-tar xzf logscope-v1.0.0-x86_64-unknown-linux-musl.tar.gz
-sudo mv logscope-v1.0.0-x86_64-unknown-linux-musl/logscope /usr/local/bin/
+curl -LO https://github.com/IvanowGG/logscope/releases/download/v1.1.0/logscope-v1.1.0-x86_64-unknown-linux-musl.tar.gz
+tar xzf logscope-v1.1.0-x86_64-unknown-linux-musl.tar.gz
+sudo mv logscope-v1.1.0-x86_64-unknown-linux-musl/logscope /usr/local/bin/
 ```
 
-On Windows, unzip `logscope-v1.0.0-x86_64-pc-windows-msvc.zip` and add the folder to `PATH`.
+On Windows, unzip `logscope-v1.1.0-x86_64-pc-windows-msvc.zip` and add the folder to `PATH`.
 
 **With cargo** (Rust 1.89+): `cargo install --git https://github.com/IvanowGG/logscope`
 
@@ -95,6 +95,8 @@ logscope api.log --print --follow -w status=500        # like tail -f, but filte
 logscope api.log --print --json | jq 'select(.fields)' # parsed records as JSON lines
 logscope stats api.log worker.log                      # levels, files, top problems
 logscope stats api.log --json
+kubectl logs -f deploy/api | logscope - -p -l warn   # stdin: streamed, filtered, colored
+docker logs web 2>&1 | logscope stats -
 ```
 
 <img src="docs/screenshots/cli.png" alt="logscope print mode and stats" width="680">
@@ -157,7 +159,7 @@ cargo test
 
 ## Roadmap
 
-- [ ] Read from stdin and `journalctl -o json`
+- [ ] Stdin in the TUI and `journalctl -o json` field names
 - [ ] Time-range filter (`--since 10m`)
 - [ ] Save/load filter presets
 

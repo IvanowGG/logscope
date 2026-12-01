@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- `-` reads log lines from stdin in print mode (streamed as they arrive) and in `logscope stats -`.
+
 ## [1.0.0] - 2026-12-01
 
 ### Added
@@ -18,5 +24,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `--print` / `--follow` / `--json` non-interactive mode and a `stats` command.
 - Release binaries for Linux (gnu, musl), macOS (x86_64, arm64) and Windows.
 
-[Unreleased]: https://github.com/IvanowGG/logscope/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/IvanowGG/logscope/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/IvanowGG/logscope/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/IvanowGG/logscope/releases/tag/v1.0.0
