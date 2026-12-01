@@ -9,7 +9,7 @@ use anyhow::{Context, Result, bail};
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use colored::{Color as C, Colorize};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use std::io::{self, IsTerminal, Write};
+use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -22,6 +22,7 @@ Examples:
   logscope app.log --print --follow         like tail -f with parsing and colors
   logscope app.log --print --json | jq .    parsed records as JSON lines
   logscope stats app.log worker.log         level/file counts and top errors
+  kubectl logs -f api | logscope - -p -l warn   filter a stream from stdin
 
 Keys in the TUI: / regex · f field filter · l level · Tab file · space pause · Enter details · s stats · q quit";
 
@@ -139,9 +140,20 @@ fn setup_colors(choice: ColorChoice) {
     colored::control::set_override(enabled);
 }
 
+/// `-` as the only file means standard input.
+fn is_stdin(files: &[PathBuf]) -> bool {
+    files.len() == 1 && files[0].as_os_str() == "-"
+}
+
 fn check_files(files: &[PathBuf]) -> Result<()> {
     if files.is_empty() {
         bail!("no log files given (try `logscope --help`)");
+    }
+    if is_stdin(files) {
+        return Ok(());
+    }
+    if files.iter().any(|f| f.as_os_str() == "-") {
+        bail!("`-` (stdin) cannot be combined with files");
     }
     for f in files {
         if !f.is_file() {
@@ -202,6 +214,15 @@ pub fn run(cli: Cli) -> Result<i32> {
             let v = cli.view;
             check_files(&v.files)?;
             let filter = v.filter.build()?;
+            if is_stdin(&v.files) {
+                if !(v.print || v.json) && io::stdout().is_terminal() {
+                    bail!(
+                        "reading stdin works with --print (or --json) and `logscope stats -`, not in the TUI"
+                    );
+                }
+                setup_colors(v.color);
+                return stream_stdin(&v, &filter);
+            }
             if v.print || v.json || !io::stdout().is_terminal() {
                 setup_colors(v.color);
                 print_mode(&v, &filter)
@@ -281,6 +302,24 @@ fn print_record(out: &mut dyn Write, r: &Record, names: &[String], json: bool) -
     Ok(())
 }
 
+/// Prints matching lines from stdin as they arrive (works with `kubectl logs -f | logscope - -p`).
+fn stream_stdin(v: &ViewArgs, filter: &Filter) -> Result<i32> {
+    let names = vec!["stdin".to_string()];
+    let stdout = io::stdout();
+    let mut out = stdout.lock();
+    for line in io::stdin().lock().lines() {
+        let line = line.context("cannot read stdin")?;
+        let r = parse_line(0, &line);
+        if filter.matches(&r) {
+            print_record(&mut out, &r, &names, v.json)?;
+            if out.flush().is_err() {
+                break; // reader went away
+            }
+        }
+    }
+    Ok(0)
+}
+
 fn print_mode(v: &ViewArgs, filter: &Filter) -> Result<i32> {
     let names: Vec<String> = v.files.iter().map(|f| display_name(f)).collect();
     let keep = if v.follow { Some(v.lines) } else { None };
@@ -321,8 +360,19 @@ fn stats(
     check_files(files)?;
     setup_colors(color);
     let filter = filter_args.build()?;
-    let names: Vec<String> = files.iter().map(|f| display_name(f)).collect();
-    let (_, initial) = load(files, None)?;
+    let (names, initial): (Vec<String>, Vec<(usize, Vec<String>)>) = if is_stdin(files) {
+        let lines = io::stdin()
+            .lock()
+            .lines()
+            .collect::<io::Result<Vec<String>>>()
+            .context("cannot read stdin")?;
+        (vec!["stdin".to_string()], vec![(0, lines)])
+    } else {
+        (
+            files.iter().map(|f| display_name(f)).collect(),
+            load(files, None)?.1,
+        )
+    };
     let mut s = Stats::new(files.len());
     for (i, lines) in initial {
         for l in lines {
